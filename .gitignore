@@ -1,0 +1,9 @@
+# Badge firmware (cloned separately)
+badge-2024-software/
+
+# Rodney browser testing data
+.rodney/
+
+# Python
+__pycache__/
+*.pyc

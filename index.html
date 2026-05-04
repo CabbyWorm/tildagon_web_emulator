@@ -1,42 +1,136 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Recommended meta tags -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
 
-    <!-- PyScript CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Cousine:ital,wght@0,400;0,700;1,400;1,700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Comic+Neue:wght@400;700&family=Saira+Stencil+One&family=Questrial&display=swap" rel="stylesheet">
+    <style>
+      /* Camp Font 1 — Beon neon typeface (self-hosted, OFL license) */
+      @font-face {
+        font-family: 'Beon';
+        src: url('fonts/Beon-Regular.woff2') format('woff2');
+        font-weight: normal;
+        font-style: normal;
+        font-display: swap;
+      }
+    </style>
+
     <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
-
-    <!-- This script tag bootstraps PyScript -->
     <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
-
-    <!-- This script is a hack to work around the inability to set CORS headers on github pages -->
     <script src="coi-serviceworker.js"></script>
 
-    <title>Tildagon simulator</title>
+    <title>Tildagon Emulator</title>
 
-    <!-- style for spinner and canvas -->
     <style>
-      .loading {
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      /* --- Skip nav (screen reader / keyboard users) --- */
+      .skip-link {
+        position: absolute;
+        top: -100%;
+        left: 16px;
+        z-index: 1000;
+        padding: 8px 16px;
+        background: #6666bb;
+        color: #fff;
+        border-radius: 0 0 6px 6px;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .skip-link:focus {
+        top: 0;
+      }
+
+      /* --- Focus-visible (keyboard navigation) --- */
+      :focus-visible {
+        outline: 2px solid #6666bb;
+        outline-offset: 2px;
+      }
+      :focus:not(:focus-visible) {
+        outline: none;
+      }
+
+      body {
+        background: #111118;
+        color: #e0e0e0;
+        font-family: 'Arimo', system-ui, sans-serif;
+        min-height: 100vh;
+      }
+
+      /* --- Header --- */
+      .header {
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid #2a2a35;
+      }
+      .header h1 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: -0.3px;
+      }
+      .header .tag {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        background: #2a2a4a;
+        color: #8888cc;
+        font-weight: 600;
+      }
+      .header .keys-hint {
+        margin-left: auto;
+        font-size: 12px;
+        color: #666;
+      }
+      .header .keys-hint kbd {
         display: inline-block;
-        width: 50px;
-        height: 50px;
-        border: 3px solid rgba(255, 255, 255, 0.3);
-        border-radius: 50%;
-        border-top-color: black;
-        animation: spin 1s ease-in-out infinite;
+        padding: 1px 5px;
+        background: #222;
+        border: 1px solid #444;
+        border-radius: 3px;
+        font-family: monospace;
+        font-size: 11px;
+        color: #aaa;
       }
 
-      canvas {
-        display: none;
+      /* --- Main layout --- */
+      .main {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 32px;
+        padding: 24px;
+        max-width: 1100px;
+        margin: 0 auto;
       }
 
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
+      /* --- Badge visual (left column) --- */
+      .badge-wrapper {
+        flex-shrink: 0;
+        width: 440px;
+        height: 440px;
+        overflow: hidden;
+        border-radius: 12px;
       }
+      .badge-container {
+        width: 733px;
+        height: 733px;
+        position: relative;
+        transform: scale(0.6);
+        transform-origin: top left;
+      }
+      .badge-container img {
+        display: block;
+        width: 733px;
+        height: 733px;
+      }
+
+      canvas { display: none; }
 
       #screen {
         position: absolute;
@@ -44,145 +138,2585 @@
         left: 242px;
       }
 
-      #led0 {
-        margin: -10px -10px;
-        position: absolute;
-        left: 443px;
-        top: 90px;
-      }
-      #led1 {
-        position: absolute;
-        margin: -10px -10px;
-        left: 573px;
-        top: 163px;
-      }
-      #led2{
-        position: absolute;
-        margin: -10px -10px;
-        left: 646px;
-        top: 293px;
-      }
-      #led3{
-        position: absolute;
-        margin: -10px -10px;
-        left: 646px;
-        top: 440px;
-      }
-      #led4{
-        position: absolute;
-        margin: -10px -10px;
-        left: 573px;
-        top: 566px;
-      }
-      #led5{
-        position: absolute;
-        margin: -10px -10px;
-        left: 443px;
-        top: 640px;
+      #led0  { margin:-10px; position:absolute; left:443px; top:90px; }
+      #led1  { margin:-10px; position:absolute; left:573px; top:163px; }
+      #led2  { margin:-10px; position:absolute; left:646px; top:293px; }
+      #led3  { margin:-10px; position:absolute; left:646px; top:440px; }
+      #led4  { margin:-10px; position:absolute; left:573px; top:566px; }
+      #led5  { margin:-10px; position:absolute; left:443px; top:640px; }
+      #led6  { margin:-10px; position:absolute; left:296px; top:640px; }
+      #led7  { margin:-10px; position:absolute; left:173px; top:566px; }
+      #led8  { margin:-10px; position:absolute; left:93px;  top:440px; }
+      #led9  { margin:-10px; position:absolute; left:93px;  top:293px; }
+      #led10 { margin:-10px; position:absolute; left:173px; top:163px; }
+      #led11 { margin:-10px; position:absolute; left:296px; top:90px; }
+
+      /* --- Controls panel (right column) --- */
+      .controls {
+        flex: 1;
+        min-width: 280px;
+        max-width: 380px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
       }
 
-      #led6{
-        position: absolute;
-        margin: -10px -10px;
-        left: 296px;
-        top: 640px;
+      .panel {
+        background: #1a1a24;
+        border: 1px solid #2a2a35;
+        border-radius: 8px;
+        padding: 16px;
       }
-      #led7{
-        position: absolute;
-        margin: -10px -10px;
-        left: 173px;
-        top: 566px;
+      .panel-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #666;
+        margin-bottom: 12px;
       }
-      #led8{
-        position: absolute;
-        margin: -10px -10px;
-        left: 93px;
-        top: 440px;
+
+      /* --- D-pad button layout --- */
+      .dpad {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-rows: auto auto auto;
+        gap: 6px;
+        max-width: 240px;
+        margin: 0 auto;
       }
-      #led9{
-        position: absolute;
-        margin: -10px -10px;
-        left: 93px;
-        top: 293px;
+      .dpad button {
+        padding: 10px 6px;
+        cursor: pointer;
+        font-family: 'Arimo', monospace;
+        font-size: 12px;
+        font-weight: 600;
+        background: #252535;
+        color: #ccc;
+        border: 1px solid #3a3a4a;
+        border-radius: 6px;
+        transition: background 0.1s, border-color 0.1s;
+        text-align: center;
+        line-height: 1.3;
       }
-      #led10{
-        position: absolute;
-        margin: -10px -10px;
-        left: 173px;
-        top: 163px;
+      .dpad button:hover {
+        background: #333348;
+        border-color: #5555aa;
       }
-      #led11{
-        margin: -10px -10px;
+      .dpad button:active, .dpad button.pressed {
+        background: #444460;
+      }
+      @keyframes btn-flash {
+        0% { box-shadow: 0 0 0 0 rgba(102, 102, 187, 0.6); }
+        100% { box-shadow: 0 0 0 8px rgba(102, 102, 187, 0); }
+      }
+      .dpad button.pressed {
+        animation: btn-flash 0.3s ease-out;
+      }
+      .dpad button .label {
+        display: block;
+        font-size: 13px;
+      }
+      .dpad button .hint {
+        display: block;
+        font-size: 10px;
+        color: #666;
+        margin-top: 2px;
+      }
+      .dpad button .kbd-badge {
+        display: inline-block;
+        font-size: 9px;
+        padding: 1px 4px;
+        background: #1a1a24;
+        border: 1px solid #3a3a4a;
+        border-radius: 3px;
+        color: #888;
+        font-family: monospace;
+        margin-left: 3px;
+        vertical-align: middle;
+      }
+      .dpad-up    { grid-column: 2; grid-row: 1; }
+      .dpad-left  { grid-column: 1; grid-row: 2; }
+      .dpad-ok    { grid-column: 2; grid-row: 2; }
+      .dpad-right { grid-column: 3; grid-row: 2; }
+      .dpad-down  { grid-column: 2; grid-row: 3; }
+      .dpad-cancel {
+        grid-column: 3;
+        grid-row: 3;
+        background: #2a1a1a !important;
+        border-color: #4a2a2a !important;
+        color: #cc9999;
+      }
+      .dpad-cancel:hover {
+        background: #3a2525 !important;
+        border-color: #774444 !important;
+      }
+
+      /* --- Auto-launch bar --- */
+      #auto-launch-bar {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        background: #1a2e1a;
+        color: #a0d8a0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #2a4a2a;
+        font-size: 13px;
+      }
+      #auto-launch-bar.visible {
+        display: flex;
+      }
+      #auto-launch-bar .app-name {
+        font-weight: bold;
+        color: #60ff60;
+      }
+      #auto-launch-bar button {
+        margin-left: auto;
+        padding: 4px 12px;
+        cursor: pointer;
+        font-family: 'Arimo', monospace;
+        font-size: 12px;
+        background: #2a1a1a;
+        color: #ff9090;
+        border: 1px solid #663333;
+        border-radius: 4px;
+      }
+      #auto-launch-bar button:hover {
+        background: #3a2020;
+      }
+
+      /* --- Collapsible panels (shared) --- */
+      details.hw-panel {
+        background: #1a1a24;
+        border: 1px solid #2a2a35;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      details.hw-panel summary {
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #666;
+        user-select: none;
+        padding: 14px 16px;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .panel-desc {
+        font-size: 11px;
+        color: #555;
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+        margin-left: auto;
+      }
+      .error-badge {
+        display: none;
+        min-width: 18px;
+        height: 18px;
+        line-height: 18px;
+        text-align: center;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: #cc3333;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: auto;
+        animation: error-pulse 2s ease-in-out infinite;
+      }
+      .error-badge.visible { display: inline-block; }
+      @keyframes error-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+      }
+      details.hw-panel summary::before {
+        content: '\25B6';
+        font-size: 9px;
+        transition: transform 0.15s;
+      }
+      details.hw-panel[open] summary::before {
+        transform: rotate(90deg);
+      }
+      details.hw-panel summary::-webkit-details-marker { display: none; }
+      details.hw-panel .hw-inner {
+        padding: 0 16px 14px;
+      }
+
+      /* --- Settings editor --- */
+      .settings-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 4px;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .settings-row .s-key {
+        font-size: 12px;
+        font-family: 'Cousine', monospace;
+        color: #aaa;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .settings-row input,
+      .settings-row select {
+        font-size: 12px;
+        font-family: 'Cousine', monospace;
+        padding: 3px 6px;
+        background: #252535;
+        color: #ddd;
+        border: 1px solid #3a3a4a;
+        border-radius: 4px;
+        width: 100%;
+      }
+      .settings-row input:focus,
+      .settings-row select:focus {
+        border-color: #6666bb;
+        outline: none;
+      }
+      .settings-row .s-del {
+        background: none;
+        border: none;
+        color: #664444;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .settings-row .s-del:hover {
+        color: #cc4444;
+        background: #2a1a1a;
+      }
+      .settings-empty {
+        font-size: 12px;
+        color: #555;
+        font-style: italic;
+        padding: 8px 0;
+      }
+
+      /* --- Slider grid (IMU, battery) --- */
+      .slider-group {
+        display: grid;
+        grid-template-columns: 50px 1fr 50px;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .slider-group-title {
+        grid-column: 1 / -1;
+        font-weight: bold;
+        color: #7faaff;
+        font-size: 12px;
+        margin-top: 6px;
+        margin-bottom: 2px;
+      }
+      .slider-group input[type="range"] {
+        width: 100%;
+        accent-color: #6666bb;
+      }
+      .slider-group label {
+        font-size: 12px;
+        color: #888;
+      }
+      .slider-group .slider-value {
+        text-align: right;
+        font-size: 12px;
+        color: #aaa;
+        font-family: monospace;
+      }
+
+      /* --- Preset buttons --- */
+      .hw-presets {
+        margin-top: 12px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .hw-presets button, .hw-btn {
+        padding: 5px 10px;
+        cursor: pointer;
+        font-family: 'Arimo', monospace;
+        font-size: 11px;
+        background: #252535;
+        color: #ccc;
+        border: 1px solid #3a3a4a;
+        border-radius: 4px;
+      }
+      .hw-presets button:hover, .hw-btn:hover {
+        background: #333348;
+        border-color: #5555aa;
+      }
+
+      /* --- Toggle switch --- */
+      .hw-toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 0;
+      }
+      .hw-toggle-row label {
+        font-size: 13px;
+        color: #aaa;
+      }
+      .hw-toggle {
+        position: relative;
+        width: 40px;
+        height: 22px;
+        cursor: pointer;
+      }
+      .hw-toggle input {
+        opacity: 0; width: 0; height: 0;
+      }
+      .hw-toggle .slider {
         position: absolute;
-        left: 296px;
-        top: 90px;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: #333;
+        border-radius: 11px;
+        transition: background 0.2s;
+      }
+      .hw-toggle .slider::before {
+        content: '';
+        position: absolute;
+        width: 16px; height: 16px;
+        left: 3px; bottom: 3px;
+        background: #888;
+        border-radius: 50%;
+        transition: transform 0.2s, background 0.2s;
+      }
+      .hw-toggle input:checked + .slider {
+        background: #2a5a2a;
+      }
+      .hw-toggle input:checked + .slider::before {
+        transform: translateX(18px);
+        background: #60dd60;
+      }
+
+      /* --- Hexpansion grid --- */
+      .hex-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+      }
+      .hex-port {
+        text-align: center;
+        padding: 8px 4px;
+        border-radius: 6px;
+        border: 1px solid #2a2a35;
+        background: #1e1e28;
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .hex-port:hover {
+        border-color: #4a4a5a;
+      }
+      .hex-port.selected {
+        border-color: #6666bb;
+      }
+      .hex-port .port-num {
+        font-size: 11px;
+        font-weight: 700;
+        color: #666;
+        margin-bottom: 4px;
+      }
+      .hex-port .port-status {
+        font-size: 10px;
+        color: #555;
+        margin-bottom: 6px;
+        min-height: 14px;
+      }
+      .hex-port .port-status.inserted {
+        color: #60dd60;
+      }
+      .hex-port .port-status.bridged {
+        color: #44aaff;
+      }
+      .hex-port button {
+        width: 100%;
+      }
+      /* --- Hexpansion config panel --- */
+      .hex-config {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #2a2a35;
+        background: #1a1a24;
+      }
+      .hex-config h4 {
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 8px;
+      }
+      .hex-config-grid {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        gap: 4px 8px;
+        align-items: center;
+        font-size: 11px;
+      }
+      .hex-config-grid label {
+        color: #777;
+        text-align: right;
+      }
+      .hex-config-grid input, .hex-config-grid select {
+        background: #1e1e28;
+        border: 1px solid #3a3a4a;
+        border-radius: 4px;
+        padding: 3px 6px;
+        color: #ccc;
+        font-size: 11px;
+        font-family: monospace;
+      }
+      .hex-app-upload {
+        margin-top: 8px;
+        padding: 8px;
+        border: 2px dashed #3a3a4a;
+        border-radius: 6px;
+        text-align: center;
+        font-size: 11px;
+        color: #555;
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s;
+      }
+      .hex-app-upload:hover, .hex-app-upload.dragover {
+        border-color: #6666bb;
+        color: #999;
+      }
+      .hex-app-upload.has-app {
+        border-color: #2a5a2a;
+        color: #60dd60;
+      }
+      .hex-mode-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .hex-mode-tab {
+        padding: 4px 12px;
+        font-size: 11px;
+        border-radius: 4px;
+        border: 1px solid #3a3a4a;
+        background: #1e1e28;
+        color: #777;
+        cursor: pointer;
+      }
+      .hex-mode-tab.active {
+        background: #2a2a3a;
+        color: #ccc;
+        border-color: #6666bb;
+      }
+      .hex-serial-status {
+        font-size: 11px;
+        margin-top: 6px;
+        padding: 6px;
+        border-radius: 4px;
+        background: #1e1e28;
+      }
+      .hex-serial-status .connected { color: #60dd60; }
+      .hex-serial-status .disconnected { color: #666; }
+      .hex-header-info {
+        margin-top: 8px;
+        padding: 6px;
+        border-radius: 4px;
+        background: #1e1e28;
+        font-size: 10px;
+        font-family: monospace;
+        color: #888;
+        white-space: pre-wrap;
+      }
+
+      /* --- LED grid --- */
+      .led-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+      }
+      .led-cell {
+        text-align: center;
+      }
+      .led-cell .led-num {
+        font-size: 10px;
+        color: #555;
+        margin-bottom: 3px;
+      }
+      .led-swatch {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        margin: 0 auto;
+        border: 1px solid #333;
+        background: #000;
+      }
+
+      /* --- Battery bar --- */
+      .battery-bar {
+        height: 8px;
+        background: #222;
+        border-radius: 4px;
+        margin-top: 8px;
+        overflow: hidden;
+      }
+      .battery-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.2s, background 0.2s;
+      }
+
+      /* --- Console --- */
+      #console-output {
+        max-height: 200px;
+        overflow-y: auto;
+        background: #0d0d14;
+        color: #a0a0b0;
+        font-family: monospace;
+        font-size: 11px;
+        padding: 10px 12px;
+        white-space: pre-wrap;
+        word-break: break-all;
+        line-height: 1.4;
+      }
+      #console-output:empty::before {
+        content: 'Console output will appear here...';
+        color: #444;
+        font-style: italic;
+      }
+      #console-output .log-error {
+        color: #ff6b6b;
+      }
+      #console-output .log-warn {
+        color: #ffaa44;
+      }
+      .console-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px;
+        background: #0d0d14;
+        border-bottom: 1px solid #1a1a24;
+        font-size: 10px;
+        color: #555;
+      }
+      .console-toolbar button {
+        padding: 2px 8px;
+        font-size: 10px;
+        cursor: pointer;
+        background: #1e1e28;
+        color: #888;
+        border: 1px solid #2a2a35;
+        border-radius: 3px;
+      }
+      .console-toolbar button:hover {
+        background: #2a2a3a;
+        color: #ccc;
+      }
+
+      /* --- Errors --- */
+      #errors {
+        max-height: 200px;
+        overflow-y: auto;
+        background: #1c0a0a;
+        color: #ff6b6b;
+        font-family: monospace;
+        font-size: 12px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        border: 1px solid #3a1a1a;
+        display: none;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      #errors:not(:empty) {
+        display: block;
+      }
+      #errors pre {
+        margin: 0 0 4px 0;
+        padding: 4px;
+        border-bottom: 1px solid #2a0a0a;
+      }
+
+      /* --- App Upload --- */
+      .upload-zone {
+        border: 2px dashed #3a3a4a;
+        border-radius: 8px;
+        padding: 16px;
+        text-align: center;
+        color: #666;
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .upload-zone:hover, .upload-zone.dragover {
+        border-color: #6666bb;
+        background: #1a1a2e;
+      }
+      .upload-zone input[type="file"] {
+        display: none;
+      }
+      #upload-status {
+        font-size: 11px;
+        color: #888;
+        margin-top: 8px;
+        min-height: 16px;
+      }
+      #upload-status.success { color: #60dd60; }
+      #upload-status.error { color: #ff6b6b; }
+
+      /* --- Bridge peers --- */
+      .bridge-peer {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        background: #1e2e1e;
+        border: 1px solid #2a4a2a;
+        border-radius: 12px;
+        font-size: 10px;
+        color: #80cc80;
+        margin: 2px;
+      }
+      .bridge-peer .dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: #60dd60;
+      }
+
+      /* --- Loading dialog --- */
+      dialog {
+        background: #1a1a24;
+        color: #e0e0e0;
+        border: 1px solid #2a2a35;
+        border-radius: 12px;
+        padding: 32px 40px;
+        max-width: 340px;
+      }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.7);
+      }
+      .loading {
+        display: inline-block;
+        width: 44px;
+        height: 44px;
+        border: 3px solid rgba(255, 255, 255, 0.08);
+        border-radius: 50%;
+        border-top-color: #6666bb;
+        animation: spin 1s ease-in-out infinite;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      .loading-progress {
+        width: 100%;
+        height: 3px;
+        background: #2a2a35;
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .loading-progress-bar {
+        height: 100%;
+        background: #6666bb;
+        border-radius: 2px;
+        transition: width 0.4s ease;
+        width: 0%;
+      }
+
+      /* --- Action buttons --- */
+      .action-bar {
+        display: flex;
+        gap: 8px;
+      }
+      .action-bar button {
+        flex: 1;
+        padding: 10px 12px;
+        cursor: pointer;
+        font-family: 'Arimo', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 6px;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .btn-restart {
+        background: #1e1e30;
+        color: #aab;
+        border: 1px solid #3a3a4a;
+      }
+      .btn-restart:hover {
+        background: #2a2a40;
+        border-color: #5555aa;
+        color: #dde;
+      }
+      .btn-danger {
+        background: #2a1a1a;
+        color: #cc9999;
+        border: 1px solid #4a2a2a;
+      }
+      .btn-danger:hover {
+        background: #3a2020;
+        border-color: #774444;
+        color: #ffaaaa;
+      }
+
+      /* --- Responsive --- */
+      @media (max-width: 900px) {
+        .main {
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+          padding: 16px;
+        }
+        .header {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+        .header .keys-hint {
+          width: 100%;
+          margin-left: 0;
+          margin-top: 4px;
+        }
+        .badge-wrapper {
+          width: min(360px, 90vw);
+          height: min(360px, 90vw);
+        }
+        .badge-container {
+          transform: scale(0.49);
+        }
+        .controls {
+          max-width: 440px;
+          width: 100%;
+        }
+        .panel-desc { display: none; }
+      }
+
+      /* --- Reduced motion --- */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
       }
     </style>
   </head>
 
   <body>
-    <dialog id="loading">
-      <h1>Loading...</h1>
+    <a href="#badge" class="skip-link">Skip to emulator</a>
+
+    <dialog id="loading" role="alertdialog" aria-labelledby="loading-title" aria-describedby="loading-status">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div class="loading" aria-hidden="true"></div>
+        <h2 id="loading-title" style="margin:0;font-size:16px">Loading Emulator</h2>
+        <p id="loading-status" style="margin:0;color:#888;font-size:13px" aria-live="polite">Initializing PyScript...</p>
+        <div class="loading-progress"><div class="loading-progress-bar" id="loading-progress-bar"></div></div>
+      </div>
     </dialog>
 
+    <header class="header" role="banner">
+      <h1>Tildagon Emulator</h1>
+      <span class="tag" aria-label="Event">EMF 2026</span>
+      <span class="keys-hint" aria-label="Keyboard shortcuts">
+        <kbd aria-label="Arrow up">&uarr;</kbd><kbd aria-label="Arrow down">&darr;</kbd><kbd aria-label="Arrow left">&larr;</kbd><kbd aria-label="Arrow right">&rarr;</kbd> navigate
+        <kbd>Enter</kbd> confirm
+        <kbd>Esc</kbd> cancel
+      </span>
+    </header>
 
-    <section class="pyscript" style="position: relative">
-      <div id="badge"><img src="background.png"></img></div>
-      <div style="display: flex; flex-direction: column; gap: 1em; width: 600px;">
-        <div id="led0">
-          <canvas width=20 height=20></canvas>
+    <main class="pyscript" role="main">
+      <div class="main">
+        <!-- Left: Badge visual -->
+        <div class="badge-wrapper" role="img" aria-label="Tildagon badge display with 12 RGB LEDs and 240x240 pixel screen">
+          <div class="badge-container" id="badge">
+            <img src="background.png">
+            <div id="led0"><canvas width=20 height=20></canvas></div>
+            <div id="led1"><canvas width=20 height=20></canvas></div>
+            <div id="led2"><canvas width=20 height=20></canvas></div>
+            <div id="led3"><canvas width=20 height=20></canvas></div>
+            <div id="led4"><canvas width=20 height=20></canvas></div>
+            <div id="led5"><canvas width=20 height=20></canvas></div>
+            <div id="led6"><canvas width=20 height=20></canvas></div>
+            <div id="led7"><canvas width=20 height=20></canvas></div>
+            <div id="led8"><canvas width=20 height=20></canvas></div>
+            <div id="led9"><canvas width=20 height=20></canvas></div>
+            <div id="led10"><canvas width=20 height=20></canvas></div>
+            <div id="led11"><canvas width=20 height=20></canvas></div>
+            <div id="screen"><canvas></canvas></div>
+          </div>
         </div>
-        <div id="led1">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led2">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led3">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led4">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led5">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led6">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led7">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led8">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led9">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led10">
-          <canvas width=20 height=20></canvas>
-        </div>
-        <div id="led11">
-          <canvas width=20 height=20></canvas>
+
+        <!-- Right: Controls -->
+        <div class="controls" role="region" aria-label="Emulator controls">
+          <div class="panel">
+            <div class="panel-title" id="controls-title">Controls</div>
+            <div class="dpad" id="buttons" role="group" aria-labelledby="controls-title">
+              <button id="A" py-click="button_handler" class="dpad-up" aria-label="Up (Arrow Up)">
+                <span class="label">Up</span><span class="hint"><span class="kbd-badge">&uarr;</span></span>
+              </button>
+              <button id="E" py-click="button_handler" class="dpad-left" aria-label="Left (Arrow Left)">
+                <span class="label">Left</span><span class="hint"><span class="kbd-badge">&larr;</span></span>
+              </button>
+              <button id="C" py-click="button_handler" class="dpad-ok" aria-label="Confirm (Enter)">
+                <span class="label">OK</span><span class="hint"><span class="kbd-badge">Enter</span></span>
+              </button>
+              <button id="B" py-click="button_handler" class="dpad-right" aria-label="Right (Arrow Right)">
+                <span class="label">Right</span><span class="hint"><span class="kbd-badge">&rarr;</span></span>
+              </button>
+              <button id="D" py-click="button_handler" class="dpad-down" aria-label="Down (Arrow Down)">
+                <span class="label">Down</span><span class="hint"><span class="kbd-badge">&darr;</span></span>
+              </button>
+              <button id="F" py-click="button_handler" class="dpad-cancel" aria-label="Cancel (Escape)">
+                <span class="label">Cancel</span><span class="hint"><span class="kbd-badge">Esc</span></span>
+              </button>
+            </div>
+          </div>
+
+          <div id="auto-launch-bar">
+            <span>Auto-launch: <span class="app-name" id="auto-launch-name"></span></span>
+            <button onclick="clearAutoLaunch()">Clear</button>
+          </div>
+
+          <!-- Errors (prominent, above other panels) -->
+          <div id="errors" role="alert" aria-live="assertive" aria-label="Runtime errors"></div>
+
+          <!-- WiFi -->
+          <details class="hw-panel" open>
+            <summary>WiFi <span class="panel-desc">Network connection state</span></summary>
+            <div class="hw-inner">
+              <div class="hw-toggle-row">
+                <label>Connected</label>
+                <label class="hw-toggle">
+                  <input type="checkbox" id="wifi-connected" checked onchange="tildagonWifi.setConnected(this.checked)" aria-label="WiFi connected">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <!-- Battery -->
+          <details class="hw-panel" open>
+            <summary>Battery <span class="panel-desc">Simulated voltage level</span></summary>
+            <div class="hw-inner">
+              <div class="slider-group">
+                <label>Volts</label>
+                <input type="range" id="battery-voltage" min="3.0" max="4.2" step="0.01" value="3.80" aria-label="Battery voltage">
+                <span class="slider-value" id="battery-voltage-val">3.80</span>
+              </div>
+              <div class="battery-bar">
+                <div class="battery-bar-fill" id="battery-bar-fill" style="width:67%;background:#60dd60"></div>
+              </div>
+              <div class="hw-presets">
+                <button onclick="tildagonBattery.setVoltage(4.2)">Full</button>
+                <button onclick="tildagonBattery.setVoltage(3.8)">Mid</button>
+                <button onclick="tildagonBattery.setVoltage(3.3)">Low</button>
+                <button onclick="tildagonBattery.setVoltage(3.0)">Critical</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- IMU -->
+          <details class="hw-panel">
+            <summary>IMU <span class="panel-desc">Motion sensor simulation</span></summary>
+            <div class="hw-inner">
+              <div class="slider-group">
+                <span class="slider-group-title">Accelerometer (m/s&sup2;)</span>
+                <label>X</label>
+                <input type="range" id="imu-acc-x" min="-20" max="20" step="0.1" value="0">
+                <span class="slider-value" id="imu-acc-x-val">0.0</span>
+                <label>Y</label>
+                <input type="range" id="imu-acc-y" min="-20" max="20" step="0.1" value="0">
+                <span class="slider-value" id="imu-acc-y-val">0.0</span>
+                <label>Z</label>
+                <input type="range" id="imu-acc-z" min="-20" max="20" step="0.1" value="9.8">
+                <span class="slider-value" id="imu-acc-z-val">9.8</span>
+              </div>
+              <div class="slider-group">
+                <span class="slider-group-title">Gyroscope (&deg;/s)</span>
+                <label>X</label>
+                <input type="range" id="imu-gyro-x" min="-500" max="500" step="1" value="0">
+                <span class="slider-value" id="imu-gyro-x-val">0</span>
+                <label>Y</label>
+                <input type="range" id="imu-gyro-y" min="-500" max="500" step="1" value="0">
+                <span class="slider-value" id="imu-gyro-y-val">0</span>
+                <label>Z</label>
+                <input type="range" id="imu-gyro-z" min="-500" max="500" step="1" value="0">
+                <span class="slider-value" id="imu-gyro-z-val">0</span>
+              </div>
+              <div class="hw-presets">
+                <button onclick="tildagonIMU.preset('flat')">Flat</button>
+                <button onclick="tildagonIMU.preset('tiltLeft')">Tilt Left</button>
+                <button onclick="tildagonIMU.preset('tiltRight')">Tilt Right</button>
+                <button onclick="tildagonIMU.preset('tiltForward')">Tilt Fwd</button>
+                <button onclick="tildagonIMU.preset('tiltBack')">Tilt Back</button>
+                <button onclick="tildagonIMU.preset('faceDown')">Face Down</button>
+                <button onclick="tildagonIMU.preset('shake')">Shake</button>
+                <button onclick="tildagonIMU.preset('spin')">Spin</button>
+                <button onclick="tildagonIMU.preset('rock')">Rock</button>
+                <button onclick="tildagonIMU.preset('flip')">Flip</button>
+                <button onclick="tildagonIMU.preset('walk')">Walk</button>
+                <button onclick="tildagonIMU.preset('wave')">Wave</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- Hexpansion -->
+          <details class="hw-panel">
+            <summary>Hexpansion Ports <span class="panel-desc">Virtual &amp; hardware expansion boards</span></summary>
+            <div class="hw-inner">
+              <div class="hex-grid" id="hex-grid"></div>
+              <div id="hex-config-panel"></div>
+
+              <!-- WebSerial Bridge -->
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid #2a2a35">
+                <div class="hw-toggle-row">
+                  <label style="font-size:11px;font-weight:700;color:#888">Hardware Bridge</label>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span id="hex-serial-status" style="font-size:11px;color:#666">No device</span>
+                    <button class="hw-btn" id="hex-serial-btn" onclick="tildagonSerial.toggleConnect()"
+                      style="font-size:10px;padding:3px 10px">Connect</button>
+                  </div>
+                </div>
+                <div id="hex-serial-info" style="margin-top:6px;font-size:10px;color:#555">
+                  Connect a Tildagon badge via USB to bridge real hexpansion hardware.
+                  Run <code>hexpansion_bridge_device.py</code> on the badge first.
+                </div>
+                <div id="hex-bridge-ports" style="margin-top:8px;display:none">
+                  <button class="hw-btn" onclick="tildagonSerial.scanPorts()" style="font-size:10px;width:100%">
+                    Scan All Ports</button>
+                  <div id="hex-bridge-results" style="margin-top:6px;font-size:10px;font-family:monospace;color:#888"></div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Network Bridge -->
+          <details class="hw-panel" id="bridge-panel">
+            <summary>Network Bridge <span class="panel-desc">Connect multiple emulators</span></summary>
+            <div class="hw-inner">
+              <div class="hw-toggle-row">
+                <label>Bridge Server</label>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span id="bridge-status" style="font-size:11px;color:#666">Disconnected</span>
+                  <label class="hw-toggle">
+                    <input type="checkbox" id="bridge-toggle" onchange="tildagonBridge.toggle(this.checked)" aria-label="Bridge server connection">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div style="margin-top:8px">
+                <div class="slider-group" style="grid-template-columns:40px 1fr">
+                  <label style="font-size:11px">URL</label>
+                  <input type="text" id="bridge-url" value="ws://localhost:8001"
+                    style="background:#1e1e28;border:1px solid #3a3a4a;border-radius:4px;padding:4px 8px;color:#ccc;font-size:11px;font-family:monospace;width:100%">
+                </div>
+              </div>
+              <div id="bridge-peers" style="margin-top:8px;font-size:11px;color:#666">
+                No peers connected
+              </div>
+              <div id="bridge-info" style="margin-top:8px;font-size:11px;color:#555;line-height:1.5">
+                Start the relay with <code style="background:#1e1e28;padding:2px 5px;border-radius:3px">python3 bridge.py</code>
+                <br>Enables ESP-NOW, MQTT, and serial between emulators.
+                <br>Add <code style="background:#1e1e28;padding:2px 5px;border-radius:3px">--mqtt broker.example.com</code> for real MQTT.
+              </div>
+            </div>
+          </details>
+
+          <!-- LED Inspector -->
+          <details class="hw-panel">
+            <summary>LED Inspector <span class="panel-desc">View all 12 LED colours</span></summary>
+            <div class="hw-inner">
+              <div class="led-grid" id="led-grid"></div>
+            </div>
+          </details>
+
+          <!-- Settings Editor -->
+          <details class="hw-panel">
+            <summary>Settings <span class="panel-desc">View &amp; edit badge settings</span></summary>
+            <div class="hw-inner">
+              <div id="settings-editor"></div>
+              <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+                <button class="hw-btn" onclick="tildagonSettings.refresh()">Refresh</button>
+                <button class="hw-btn" onclick="tildagonSettings.addKey()">Add Key</button>
+                <button class="hw-btn" style="margin-left:auto;background:#2a1a1a;border-color:#4a2a2a;color:#cc9999" onclick="tildagonSettings.clearAll()">Clear All</button>
+              </div>
+              <div id="settings-status" style="margin-top:6px;font-size:11px;color:#888"></div>
+            </div>
+          </details>
+
+          <!-- App Upload -->
+          <details class="hw-panel">
+            <summary>Load App <span class="panel-desc">Upload app.py to test</span></summary>
+            <div class="hw-inner">
+              <div class="upload-zone" id="upload-zone" role="button" tabindex="0" aria-label="Upload app files - click or drop app.py here" onclick="document.getElementById('upload-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('upload-input').click();}">
+                <div>Drop <code>app.py</code> here or click to browse</div>
+                <div style="margin-top:4px;font-size:11px;color:#555">Optionally include metadata.json</div>
+                <input type="file" id="upload-input" accept=".py,.json" multiple aria-label="Select app files">
+              </div>
+              <div id="upload-status"></div>
+            </div>
+          </details>
+
+          <!-- Console -->
+          <details class="hw-panel" open>
+            <summary>Console <span class="panel-desc" id="console-line-count"></span><span class="error-badge" id="error-count-badge" aria-label="Error count"></span></summary>
+            <div class="hw-inner" style="padding:0 0 0 0">
+              <div class="console-toolbar">
+                <span id="console-status">Ready</span>
+                <button onclick="emulatorConsole.clear()" aria-label="Clear console output">Clear</button>
+              </div>
+              <div id="console-output" role="log" aria-live="off" aria-label="Console output"></div>
+            </div>
+          </details>
+
+          <!-- Action buttons -->
+          <div class="action-bar">
+            <button class="btn-restart" onclick="restartEmulator()" aria-label="Restart the emulator">Restart Badge</button>
+          </div>
         </div>
       </div>
 
-      <div id="buttons">
-        <button id="A" py-click="button_handler">Button A</button>
-        <button id="B" py-click="button_handler">Button B</button>
-        <button id="C" py-click="button_handler">Button C</button>
-        <button id="D" py-click="button_handler">Button D</button>
-        <button id="E" py-click="button_handler">Button E</button>
-        <button id="F" py-click="button_handler">Button F</button>
-      </div>
+      <script>
+        // --- Loading dialog ---
+        (function() {
+          var dlg = document.getElementById('loading');
+          if (dlg && dlg.showModal) dlg.showModal();
+        })();
 
-      <div id="screen">
-        <canvas></canvas>
-      </div>
+        // --- Emulator status updates (called from Python) ---
+        var _loadingSteps = [
+          'Initializing PyScript', 'Patching MicroPython', 'Installing HTTP',
+          'Setting up filesystem', 'Loading network', 'Starting TildagonOS'
+        ];
+        var _loadingStep = 0;
+        window.emulatorSetStatus = function(msg) {
+          var el = document.getElementById('loading-status');
+          if (el) el.textContent = msg;
+          _loadingStep++;
+          var bar = document.getElementById('loading-progress-bar');
+          if (bar) {
+            var pct = Math.min(95, (_loadingStep / (_loadingSteps.length + 1)) * 100);
+            bar.style.width = pct + '%';
+          }
+        };
+        window.emulatorReady = function() {
+          var bar = document.getElementById('loading-progress-bar');
+          if (bar) bar.style.width = '100%';
+          setTimeout(function() {
+            var dlg = document.getElementById('loading');
+            if (dlg && dlg.open) dlg.close();
+          }, 200);
+        };
 
-      <script type="py" src="./pyscript_main.py" config="./pyscript.toml"></script>
-    </section>
+        // --- Console output capture ---
+        window.emulatorConsole = (function() {
+          var maxLines = 200;
+          var lineCount = 0;
+          var errorCount = 0;
+          function _updateCounts() {
+            var countEl = document.getElementById('console-line-count');
+            if (countEl) countEl.textContent = lineCount + ' lines';
+            var badge = document.getElementById('error-count-badge');
+            if (badge) {
+              if (errorCount > 0) {
+                badge.textContent = errorCount;
+                badge.classList.add('visible');
+              } else {
+                badge.classList.remove('visible');
+              }
+            }
+          }
+          function append(text, cls) {
+            var el = document.getElementById('console-output');
+            if (!el) return;
+            var span = document.createElement('span');
+            if (cls) span.className = cls;
+            span.textContent = text + '\n';
+            el.appendChild(span);
+            lineCount++;
+            if (cls === 'log-error') errorCount++;
+            // Trim old lines
+            while (el.childNodes.length > maxLines) {
+              el.removeChild(el.firstChild);
+              lineCount = Math.max(0, lineCount - 1);
+            }
+            el.scrollTop = el.scrollHeight;
+            _updateCounts();
+          }
+          return {
+            log: function(t) { append(t, ''); },
+            error: function(t) { append(t, 'log-error'); },
+            warn: function(t) { append(t, 'log-warn'); },
+            clear: function() {
+              var el = document.getElementById('console-output');
+              if (el) el.innerHTML = '';
+              lineCount = 0;
+              errorCount = 0;
+              _updateCounts();
+            }
+          };
+        })();
 
+        // --- App upload ---
+        window.emulatorUploadApp = (function() {
+          function setStatus(msg, cls) {
+            var el = document.getElementById('upload-status');
+            if (el) { el.textContent = msg; el.className = cls || ''; }
+          }
+
+          function handleFiles(files) {
+            var appPy = null, metaJson = null;
+            for (var i = 0; i < files.length; i++) {
+              var f = files[i];
+              if (f.name === 'app.py' || f.name.endsWith('.py')) appPy = appPy || f;
+              if (f.name === 'metadata.json' || f.name.endsWith('.json')) metaJson = metaJson || f;
+            }
+            if (!appPy) {
+              setStatus('No .py file found', 'error');
+              return;
+            }
+            setStatus('Loading...', '');
+
+            var readers = [];
+            readers.push(new Promise(function(resolve) {
+              var r = new FileReader();
+              r.onload = function() { resolve({name: 'app.py', content: r.result}); };
+              r.readAsText(appPy);
+            }));
+            if (metaJson) {
+              readers.push(new Promise(function(resolve) {
+                var r = new FileReader();
+                r.onload = function() { resolve({name: 'metadata.json', content: r.result}); };
+                r.readAsText(metaJson);
+              }));
+            }
+
+            Promise.all(readers).then(function(results) {
+              // Store for Python to pick up
+              window._uploadedAppFiles = results;
+              // Call Python handler if available
+              if (window._pyUploadApp) {
+                try {
+                  window._pyUploadApp();
+                  setStatus('App loaded! Navigate to it in the menu.', 'success');
+                } catch(e) {
+                  setStatus('Error: ' + e.message, 'error');
+                }
+              } else {
+                setStatus('Emulator not ready yet — try again after boot.', 'error');
+              }
+            });
+          }
+
+          document.addEventListener('DOMContentLoaded', function() {
+            var zone = document.getElementById('upload-zone');
+            var input = document.getElementById('upload-input');
+            if (input) {
+              input.addEventListener('change', function() {
+                if (input.files.length > 0) handleFiles(input.files);
+              });
+            }
+            if (zone) {
+              zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                zone.classList.add('dragover');
+              });
+              zone.addEventListener('dragleave', function() {
+                zone.classList.remove('dragover');
+              });
+              zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+              });
+            }
+          });
+
+          return { handleFiles: handleFiles };
+        })();
+
+        // --- Button press visual feedback ---
+        // Flash the on-screen button when the corresponding key is pressed
+        (function() {
+          var keyToButton = {
+            'ArrowUp': 'A', 'ArrowDown': 'D', 'ArrowLeft': 'E',
+            'ArrowRight': 'B', 'Enter': 'C', 'Escape': 'F'
+          };
+          document.addEventListener('keydown', function(e) {
+            var id = keyToButton[e.key];
+            if (!id) return;
+            var btn = document.getElementById(id);
+            if (!btn) return;
+            btn.classList.remove('pressed');
+            // Force reflow so animation restarts
+            void btn.offsetWidth;
+            btn.classList.add('pressed');
+            setTimeout(function() { btn.classList.remove('pressed'); }, 300);
+          });
+          // Also flash on click
+          document.addEventListener('DOMContentLoaded', function() {
+            var btns = document.querySelectorAll('.dpad button');
+            btns.forEach(function(btn) {
+              btn.addEventListener('mousedown', function() {
+                btn.classList.remove('pressed');
+                void btn.offsetWidth;
+                btn.classList.add('pressed');
+                setTimeout(function() { btn.classList.remove('pressed'); }, 300);
+              });
+            });
+          });
+        })();
+
+        // --- Restart emulator ---
+        function restartEmulator() {
+          window.location.href = window.location.origin + window.location.pathname + '?v=' + Date.now();
+        }
+
+        // --- Auto-launch indicator ---
+        function updateAutoLaunchBar() {
+          var name = localStorage.getItem('tildagon_last_app') || '';
+          var bar = document.getElementById('auto-launch-bar');
+          var nameEl = document.getElementById('auto-launch-name');
+          if (name) {
+            nameEl.textContent = name;
+            bar.classList.add('visible');
+          } else {
+            bar.classList.remove('visible');
+          }
+        }
+        function clearAutoLaunch() {
+          localStorage.removeItem('tildagon_last_app');
+          updateAutoLaunchBar();
+        }
+        document.addEventListener('DOMContentLoaded', updateAutoLaunchBar);
+        setInterval(updateAutoLaunchBar, 2000);
+
+        // --- tildagonWifi ---
+        // Python reads from this API via js.window.tildagonWifi.isConnected()
+        window.tildagonWifi = {
+          setConnected: function(v) {
+            document.getElementById('wifi-connected').checked = v;
+          },
+          isConnected: function() {
+            return document.getElementById('wifi-connected').checked;
+          }
+        };
+
+        // --- tildagonBattery ---
+        // Python reads voltage via js.window.tildagonBattery.getVoltage()
+        window.tildagonBattery = (function() {
+          function _update(voltage) {
+            var el = document.getElementById('battery-voltage');
+            var valEl = document.getElementById('battery-voltage-val');
+            var barEl = document.getElementById('battery-bar-fill');
+            if (el) el.value = voltage;
+            if (valEl) valEl.textContent = voltage.toFixed(2);
+            var pct = Math.max(0, Math.min(100, (voltage - 3.0) / 1.2 * 100));
+            if (barEl) {
+              barEl.style.width = pct + '%';
+              barEl.style.background = pct < 15 ? '#ff4444' : pct < 30 ? '#ffaa00' : '#60dd60';
+            }
+          }
+          document.addEventListener('DOMContentLoaded', function() {
+            var el = document.getElementById('battery-voltage');
+            if (el) el.addEventListener('input', function() { _update(parseFloat(el.value)); });
+          });
+          return {
+            setVoltage: function(v) { _update(v); },
+            getVoltage: function() { return parseFloat(document.getElementById('battery-voltage').value); }
+          };
+        })();
+
+        // --- tildagonIMU ---
+        window.tildagonIMU = (function() {
+          var acc = {x: 0.0, y: 0.0, z: 9.81};
+          var gyro = {x: 0.0, y: 0.0, z: 0.0};
+          var pressure = {pressure: 101325.0, temperature: 25.0};
+          var steps = 0;
+          var _shakeTimer = null;
+          var _seqTimer = null;
+
+          function _updateSliders() {
+            var ids = [
+              ['imu-acc-x', acc.x], ['imu-acc-y', acc.y], ['imu-acc-z', acc.z],
+              ['imu-gyro-x', gyro.x], ['imu-gyro-y', gyro.y], ['imu-gyro-z', gyro.z]
+            ];
+            ids.forEach(function(pair) {
+              var el = document.getElementById(pair[0]);
+              var valEl = document.getElementById(pair[0] + '-val');
+              if (el) el.value = pair[1];
+              if (valEl) valEl.textContent = Number(pair[1]).toFixed(1);
+            });
+          }
+
+          function _initSliders() {
+            ['imu-acc-x', 'imu-acc-y', 'imu-acc-z'].forEach(function(id) {
+              var el = document.getElementById(id);
+              if (!el) return;
+              el.addEventListener('input', function() {
+                var axis = id.split('-')[2];
+                acc[axis] = parseFloat(el.value);
+                document.getElementById(id + '-val').textContent = Number(el.value).toFixed(1);
+
+              });
+            });
+            ['imu-gyro-x', 'imu-gyro-y', 'imu-gyro-z'].forEach(function(id) {
+              var el = document.getElementById(id);
+              if (!el) return;
+              el.addEventListener('input', function() {
+                var axis = id.split('-')[2];
+                gyro[axis] = parseFloat(el.value);
+                document.getElementById(id + '-val').textContent = Number(el.value).toFixed(1);
+
+              });
+            });
+          }
+
+          var presets = {
+            flat:        {acc: {x: 0, y: 0, z: 9.81},  gyro: {x: 0, y: 0, z: 0}},
+            tiltLeft:    {acc: {x: 0, y: -6.9, z: 6.9}, gyro: {x: 0, y: 0, z: 0}},
+            tiltRight:   {acc: {x: 0, y: 6.9, z: 6.9},  gyro: {x: 0, y: 0, z: 0}},
+            tiltForward: {acc: {x: -6.9, y: 0, z: 6.9}, gyro: {x: 0, y: 0, z: 0}},
+            tiltBack:    {acc: {x: 6.9, y: 0, z: 6.9},  gyro: {x: 0, y: 0, z: 0}},
+            faceDown:    {acc: {x: 0, y: 0, z: -9.81},  gyro: {x: 0, y: 0, z: 0}},
+          };
+
+          document.addEventListener('DOMContentLoaded', _initSliders);
+
+          return {
+            setAccel: function(x, y, z) {
+              acc.x = x; acc.y = y; acc.z = z;
+              _updateSliders();
+            },
+            setGyro: function(x, y, z) {
+              gyro.x = x; gyro.y = y; gyro.z = z;
+              _updateSliders();
+            },
+            getAccel: function() { return {x: acc.x, y: acc.y, z: acc.z}; },
+            getGyro: function() { return {x: gyro.x, y: gyro.y, z: gyro.z}; },
+            getPressure: function() { return {pressure: pressure.pressure, temperature: pressure.temperature}; },
+            getSteps: function() { return steps; },
+            setSteps: function(n) { steps = n; },
+            setPressure: function(pa, tempC) {
+              pressure.pressure = pa;
+              pressure.temperature = tempC;
+            },
+            preset: function(name) {
+              this.stop();
+              var animated = ['shake', 'spin', 'rock', 'flip', 'walk', 'wave'];
+              if (animated.indexOf(name) >= 0) { this[name](); return; }
+              var p = presets[name];
+              if (!p) { console.warn('Unknown IMU preset:', name); return; }
+              acc.x = p.acc.x; acc.y = p.acc.y; acc.z = p.acc.z;
+              gyro.x = p.gyro.x; gyro.y = p.gyro.y; gyro.z = p.gyro.z;
+              _updateSliders();
+            },
+            shake: function(duration, intensity) {
+              duration = duration || 1000;
+              intensity = intensity || 15;
+              this.stop();
+              var orig = {x: acc.x, y: acc.y, z: acc.z};
+              var elapsed = 0;
+              var interval = 50;
+              var self = this;
+              _shakeTimer = setInterval(function() {
+                elapsed += interval;
+                if (elapsed > duration) {
+                  clearInterval(_shakeTimer);
+                  _shakeTimer = null;
+                  self.setAccel(orig.x, orig.y, orig.z);
+                  self.setGyro(0, 0, 0);
+                  return;
+                }
+                self.setAccel(
+                  (Math.random() - 0.5) * 2 * intensity,
+                  (Math.random() - 0.5) * 2 * intensity,
+                  9.81 + (Math.random() - 0.5) * intensity
+                );
+              }, interval);
+            },
+            spin: function(duration, speed) {
+              // Spinning on Z axis — badge rotating flat on a table
+              duration = duration || 3000;
+              speed = speed || 180; // deg/s
+              this.stop();
+              var elapsed = 0;
+              var interval = 50;
+              var self = this;
+              self.setGyro(0, 0, speed);
+              _shakeTimer = setInterval(function() {
+                elapsed += interval;
+                if (elapsed > duration) {
+                  clearInterval(_shakeTimer);
+                  _shakeTimer = null;
+                  self.setAccel(0, 0, 9.81);
+                  self.setGyro(0, 0, 0);
+                  return;
+                }
+                // Slight wobble on acc to make it feel real
+                var wobble = Math.sin(elapsed * 0.01) * 0.5;
+                self.setAccel(wobble, -wobble, 9.81);
+              }, interval);
+            },
+            rock: function(duration, angle) {
+              // Pendulum rocking side to side
+              duration = duration || 4000;
+              angle = angle || 30; // degrees from vertical
+              this.stop();
+              var elapsed = 0;
+              var interval = 50;
+              var self = this;
+              var rad = angle * Math.PI / 180;
+              var g = 9.81;
+              var freq = 1.5; // Hz
+              _shakeTimer = setInterval(function() {
+                elapsed += interval;
+                if (elapsed > duration) {
+                  clearInterval(_shakeTimer);
+                  _shakeTimer = null;
+                  self.setAccel(0, 0, g);
+                  self.setGyro(0, 0, 0);
+                  return;
+                }
+                var t = elapsed / 1000;
+                var swing = Math.sin(2 * Math.PI * freq * t);
+                var tilt = swing * rad;
+                self.setAccel(0, g * Math.sin(tilt), g * Math.cos(tilt));
+                self.setGyro(0, 0, swing * angle * freq * 2);
+              }, interval);
+            },
+            flip: function() {
+              // Toss up, rotate 360 in the air, catch — ~1.2s
+              this.stop();
+              var self = this;
+              var g = 9.81;
+              var totalMs = 1200;
+              var elapsed = 0;
+              var interval = 40;
+              _shakeTimer = setInterval(function() {
+                elapsed += interval;
+                if (elapsed > totalMs) {
+                  clearInterval(_shakeTimer);
+                  _shakeTimer = null;
+                  self.setAccel(0, 0, g);
+                  self.setGyro(0, 0, 0);
+                  return;
+                }
+                var t = elapsed / totalMs; // 0..1
+                // Parabolic Z: weightless at peak (t=0.5)
+                var az = g * (4 * (t - 0.5) * (t - 0.5)); // 0 at peak, g at ends
+                // Rotation: spin 360 deg/s on X axis
+                var gx = t < 0.1 || t > 0.9 ? 0 : 360;
+                // Angle through the flip
+                var angle = Math.min(1, Math.max(0, (t - 0.1) / 0.8)) * 2 * Math.PI;
+                self.setAccel(0, az * Math.sin(angle) * 0.3, az * Math.cos(angle));
+                self.setGyro(gx, 0, 0);
+              }, interval);
+            },
+            walk: function(duration) {
+              // Rhythmic step pattern — badge bouncing in a pocket
+              duration = duration || 5000;
+              this.stop();
+              var elapsed = 0;
+              var interval = 50;
+              var self = this;
+              var stepFreq = 2; // steps per second
+              var g = 9.81;
+              _shakeTimer = setInterval(function() {
+                elapsed += interval;
+                if (elapsed > duration) {
+                  clearInterval(_shakeTimer);
+                  _shakeTimer = null;
+                  self.setAccel(0, 0, g);
+                  self.setGyro(0, 0, 0);
+                  steps += Math.round(duration / 1000 * stepFreq);
+                  return;
+                }
+                var t = elapsed / 1000;
+                // Vertical bounce from footsteps
+                var bounce = Math.abs(Math.sin(2 * Math.PI * stepFreq * t));
+                // Slight lateral sway
+                var sway = Math.sin(Math.PI * stepFreq * t) * 1.5;
+                // Forward lean
+                self.setAccel(-1.2, sway, g + bounce * 4);
+                self.setGyro(0, 0, sway * 10);
+              }, interval);
+            },
+            wave: function(duration) {
+              // Smooth figure-8 / wave gesture
+              duration = duration || 4000;
+              this.stop();
+              var elapsed = 0;
+              var interval = 50;
+              var self = this;
+              var g = 9.81;
+              _shakeTimer = setInterval(function() {
+                elapsed += interval;
+                if (elapsed > duration) {
+                  clearInterval(_shakeTimer);
+                  _shakeTimer = null;
+                  self.setAccel(0, 0, g);
+                  self.setGyro(0, 0, 0);
+                  return;
+                }
+                var t = elapsed / 1000;
+                var ax = Math.sin(2 * Math.PI * 0.8 * t) * 5;
+                var ay = Math.sin(2 * Math.PI * 1.6 * t) * 3;
+                self.setAccel(ax, ay, g + Math.cos(2 * Math.PI * 0.8 * t) * 2);
+                self.setGyro(ax * 15, ay * 15, 0);
+              }, interval);
+            },
+            sequence: function(frames, interval) {
+              interval = interval || 50;
+              if (_seqTimer) { clearInterval(_seqTimer); _seqTimer = null; }
+              var self = this;
+              var i = 0;
+              return new Promise(function(resolve) {
+                _seqTimer = setInterval(function() {
+                  if (i >= frames.length) {
+                    clearInterval(_seqTimer);
+                    _seqTimer = null;
+                    resolve();
+                    return;
+                  }
+                  var f = frames[i];
+                  if (f.acc) self.setAccel(f.acc.x, f.acc.y, f.acc.z);
+                  if (f.gyro) self.setGyro(f.gyro.x, f.gyro.y, f.gyro.z);
+                  i++;
+                }, interval);
+              });
+            },
+            stop: function() {
+              if (_shakeTimer) { clearInterval(_shakeTimer); _shakeTimer = null; }
+              if (_seqTimer) { clearInterval(_seqTimer); _seqTimer = null; }
+            }
+          };
+        })();
+
+        // --- tildagonHex: Enhanced hexpansion port simulation ---
+        window.tildagonHex = (function() {
+          var ports = {};
+          var configs = {};
+          var selectedPort = null;
+
+          for (var i = 1; i <= 6; i++) {
+            ports[i] = false;
+            configs[i] = {
+              friendly_name: 'VIRTUAL',
+              vid: 0xCA75,
+              pid: 0x0001,
+              unique_id: 0,
+              fs_offset: 64,
+              eeprom_page_size: 64,
+              eeprom_total_size: 65536,
+              app_source: null,
+              mode: 'virtual'  // 'virtual' or 'bridge'
+            };
+          }
+
+          function _render() {
+            var grid = document.getElementById('hex-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            for (var p = 1; p <= 6; p++) {
+              var div = document.createElement('div');
+              var inserted = ports[p];
+              var mode = configs[p].mode;
+              var hasApp = !!configs[p].app_source;
+              div.className = 'hex-port' + (p === selectedPort ? ' selected' : '');
+              div.setAttribute('data-port', p);
+              div.innerHTML =
+                '<div class="port-num">Port ' + p + '</div>' +
+                '<div class="port-status ' +
+                  (inserted ? (mode === 'bridge' ? 'bridged' : 'inserted') : '') + '">' +
+                  (inserted ? (mode === 'bridge' ? 'Bridged' : configs[p].friendly_name) : 'Empty') +
+                '</div>' +
+                '<div style="display:flex;gap:4px">' +
+                  '<button class="hw-btn" style="flex:1" ' +
+                    'onclick="event.stopPropagation();tildagonHex.toggle(' + p + ')">' +
+                    (inserted ? 'Remove' : 'Insert') +
+                  '</button>' +
+                  '<button class="hw-btn" style="flex:1;font-size:9px" ' +
+                    'onclick="event.stopPropagation();tildagonHex.selectPort(' + p + ')">' +
+                    'Config' +
+                  '</button>' +
+                '</div>';
+              div.onclick = function(port) {
+                return function(e) {
+                  if (e.target.tagName === 'BUTTON') return;
+                  tildagonHex.selectPort(port);
+                };
+              }(p);
+              grid.appendChild(div);
+            }
+          }
+
+          function _renderConfig() {
+            var panel = document.getElementById('hex-config-panel');
+            if (!panel) return;
+
+            if (selectedPort === null) {
+              panel.innerHTML = '';
+              return;
+            }
+
+            var p = selectedPort;
+            var c = configs[p];
+            var inserted = ports[p];
+
+            panel.innerHTML =
+              '<div class="hex-config">' +
+                '<h4>Port ' + p + ' Configuration</h4>' +
+                '<div class="hex-mode-tabs">' +
+                  '<button class="hex-mode-tab' + (c.mode === 'virtual' ? ' active' : '') + '" ' +
+                    'onclick="tildagonHex.setMode(' + p + ',\'virtual\')">Virtual</button>' +
+                  '<button class="hex-mode-tab' + (c.mode === 'bridge' ? ' active' : '') + '" ' +
+                    'onclick="tildagonHex.setMode(' + p + ',\'bridge\')">Hardware Bridge</button>' +
+                '</div>' +
+
+                (c.mode === 'virtual' ?
+                  '<div class="hex-config-grid">' +
+                    '<label>Name</label>' +
+                    '<input id="hex-cfg-name" value="' + c.friendly_name + '" maxlength="8" ' +
+                      'onchange="tildagonHex.updateConfig(' + p + ')">' +
+                    '<label>Vendor ID</label>' +
+                    '<input id="hex-cfg-vid" value="0x' + c.vid.toString(16).toUpperCase().padStart(4, '0') + '" ' +
+                      'onchange="tildagonHex.updateConfig(' + p + ')">' +
+                    '<label>Product ID</label>' +
+                    '<input id="hex-cfg-pid" value="0x' + c.pid.toString(16).toUpperCase().padStart(4, '0') + '" ' +
+                      'onchange="tildagonHex.updateConfig(' + p + ')">' +
+                    '<label>Unique ID</label>' +
+                    '<input id="hex-cfg-uid" type="number" value="' + c.unique_id + '" min="0" max="65535" ' +
+                      'onchange="tildagonHex.updateConfig(' + p + ')">' +
+                    '<label>EEPROM Size</label>' +
+                    '<select id="hex-cfg-size" onchange="tildagonHex.updateConfig(' + p + ')">' +
+                      '<option value="4096"' + (c.eeprom_total_size === 4096 ? ' selected' : '') + '>4 KB (32Kbit)</option>' +
+                      '<option value="8192"' + (c.eeprom_total_size === 8192 ? ' selected' : '') + '>8 KB (64Kbit)</option>' +
+                      '<option value="16384"' + (c.eeprom_total_size === 16384 ? ' selected' : '') + '>16 KB (128Kbit)</option>' +
+                      '<option value="32768"' + (c.eeprom_total_size === 32768 ? ' selected' : '') + '>32 KB (256Kbit)</option>' +
+                      '<option value="65536"' + (c.eeprom_total_size === 65536 ? ' selected' : '') + '>64 KB (512Kbit)</option>' +
+                    '</select>' +
+                  '</div>' +
+                  '<div class="hex-app-upload' + (c.app_source ? ' has-app' : '') + '" ' +
+                    'id="hex-app-drop-' + p + '" ' +
+                    'onclick="tildagonHex._triggerFileUpload(' + p + ')" ' +
+                    'ondragover="event.preventDefault();this.classList.add(\'dragover\')" ' +
+                    'ondragleave="this.classList.remove(\'dragover\')" ' +
+                    'ondrop="event.preventDefault();this.classList.remove(\'dragover\');tildagonHex._handleFileDrop(' + p + ',event)">' +
+                    (c.app_source ?
+                      'App loaded (' + c.app_source.length + ' bytes) — drop new file to replace' :
+                      'Drop app.py here or click to upload') +
+                  '</div>' +
+                  '<input type="file" id="hex-app-file-' + p + '" accept=".py" style="display:none" ' +
+                    'onchange="tildagonHex._handleFileSelect(' + p + ',this)">' +
+                  (inserted ?
+                    '<button class="hw-btn" style="width:100%;margin-top:8px" ' +
+                      'onclick="tildagonHex.hotReload(' + p + ')">Hot Reload App</button>' : '') :
+
+                  // Bridge mode
+                  '<div class="hex-serial-status">' +
+                    (window.tildagonSerial && window.tildagonSerial.isConnected() ?
+                      '<span class="connected">Device connected</span>' +
+                      '<button class="hw-btn" style="margin-left:8px;font-size:10px" ' +
+                        'onclick="tildagonSerial.readPort(' + p + ')">Read from Device</button>' :
+                      '<span class="disconnected">No device — connect via Hardware Bridge below</span>') +
+                  '</div>' +
+                  '<div id="hex-bridge-header-' + p + '" class="hex-header-info" style="display:none"></div>'
+                ) +
+              '</div>';
+          }
+
+          // Persist configs to localStorage
+          function _saveConfigs() {
+            try {
+              var data = {};
+              for (var p = 1; p <= 6; p++) {
+                data[p] = {
+                  friendly_name: configs[p].friendly_name,
+                  vid: configs[p].vid,
+                  pid: configs[p].pid,
+                  unique_id: configs[p].unique_id,
+                  eeprom_total_size: configs[p].eeprom_total_size,
+                  mode: configs[p].mode
+                };
+              }
+              localStorage.setItem('tildagon_hex_configs', JSON.stringify(data));
+            } catch(e) {}
+          }
+
+          function _loadConfigs() {
+            try {
+              var raw = localStorage.getItem('tildagon_hex_configs');
+              if (!raw) return;
+              var data = JSON.parse(raw);
+              for (var p = 1; p <= 6; p++) {
+                if (data[p]) {
+                  configs[p].friendly_name = data[p].friendly_name || 'VIRTUAL';
+                  configs[p].vid = data[p].vid || 0xCA75;
+                  configs[p].pid = data[p].pid || 0x0001;
+                  configs[p].unique_id = data[p].unique_id || 0;
+                  configs[p].eeprom_total_size = data[p].eeprom_total_size || 65536;
+                  configs[p].mode = data[p].mode || 'virtual';
+                }
+              }
+            } catch(e) {}
+          }
+
+          _loadConfigs();
+          document.addEventListener('DOMContentLoaded', _render);
+
+          return {
+            insert: function(port) {
+              if (ports[port]) return;
+              ports[port] = true;
+              _render();
+              _renderConfig();
+              // Push config to Python before firing event
+              try {
+                if (window._pyConfigureHexPort) {
+                  window._pyConfigureHexPort(port, JSON.stringify(configs[port]));
+                }
+              } catch(e) {}
+              try {
+                if (window._pyHexEvent) window._pyHexEvent(port, true);
+              } catch(e) { console.warn('Hexpansion insert event failed:', e); }
+            },
+            remove: function(port) {
+              if (!ports[port]) return;
+              ports[port] = false;
+              _render();
+              _renderConfig();
+              try {
+                if (window._pyHexEvent) window._pyHexEvent(port, false);
+              } catch(e) { console.warn('Hexpansion remove event failed:', e); }
+            },
+            toggle: function(port) {
+              if (ports[port]) this.remove(port);
+              else this.insert(port);
+            },
+            getState: function() {
+              var r = {};
+              for (var p = 1; p <= 6; p++) r[p] = ports[p];
+              return r;
+            },
+            getPortConfig: function(port) {
+              return JSON.stringify(configs[port] || {});
+            },
+            selectPort: function(port) {
+              selectedPort = (selectedPort === port) ? null : port;
+              _render();
+              _renderConfig();
+            },
+            setMode: function(port, mode) {
+              configs[port].mode = mode;
+              _saveConfigs();
+              _renderConfig();
+            },
+            updateConfig: function(port) {
+              var c = configs[port];
+              var nameEl = document.getElementById('hex-cfg-name');
+              var vidEl = document.getElementById('hex-cfg-vid');
+              var pidEl = document.getElementById('hex-cfg-pid');
+              var uidEl = document.getElementById('hex-cfg-uid');
+              var sizeEl = document.getElementById('hex-cfg-size');
+
+              if (nameEl) c.friendly_name = nameEl.value.substring(0, 8).toUpperCase();
+              if (vidEl) c.vid = parseInt(vidEl.value, 16) || 0;
+              if (pidEl) c.pid = parseInt(pidEl.value, 16) || 0;
+              if (uidEl) c.unique_id = parseInt(uidEl.value) || 0;
+              if (sizeEl) c.eeprom_total_size = parseInt(sizeEl.value) || 65536;
+
+              _saveConfigs();
+              _render();
+
+              // Push to Python if port is inserted
+              if (ports[port]) {
+                try {
+                  if (window._pyConfigureHexPort) {
+                    window._pyConfigureHexPort(port, JSON.stringify(c));
+                  }
+                } catch(e) {}
+              }
+            },
+            setAppSource: function(port, source) {
+              configs[port].app_source = source;
+              _renderConfig();
+              // Push to Python
+              try {
+                if (window._pyUploadHexApp) {
+                  window._pyUploadHexApp(port, source);
+                }
+              } catch(e) {}
+            },
+            hotReload: function(port) {
+              // Remove and re-insert to trigger full reload
+              if (ports[port]) {
+                this.remove(port);
+                setTimeout(function() {
+                  tildagonHex.insert(port);
+                }, 200);
+              }
+            },
+            _triggerFileUpload: function(port) {
+              var input = document.getElementById('hex-app-file-' + port);
+              if (input) input.click();
+            },
+            _handleFileSelect: function(port, input) {
+              if (!input.files || !input.files[0]) return;
+              var reader = new FileReader();
+              reader.onload = function(e) {
+                tildagonHex.setAppSource(port, e.target.result);
+              };
+              reader.readAsText(input.files[0]);
+            },
+            _handleFileDrop: function(port, event) {
+              var files = event.dataTransfer.files;
+              if (!files || !files[0]) return;
+              var reader = new FileReader();
+              reader.onload = function(e) {
+                tildagonHex.setAppSource(port, e.target.result);
+              };
+              reader.readAsText(files[0]);
+            },
+            // Called from bridge when real header is read
+            _setBridgeHeader: function(port, header) {
+              configs[port].friendly_name = header.friendly_name || 'UNKNOWN';
+              configs[port].vid = header.vid || 0;
+              configs[port].pid = header.pid || 0;
+              configs[port].unique_id = header.unique_id || 0;
+              configs[port].eeprom_total_size = header.eeprom_total_size || 65536;
+
+              var el = document.getElementById('hex-bridge-header-' + port);
+              if (el) {
+                el.style.display = 'block';
+                el.textContent =
+                  'Name: ' + header.friendly_name + '\n' +
+                  'VID:  0x' + (header.vid || 0).toString(16).toUpperCase().padStart(4, '0') + '\n' +
+                  'PID:  0x' + (header.pid || 0).toString(16).toUpperCase().padStart(4, '0') + '\n' +
+                  'Size: ' + (header.eeprom_total_size || 0) + ' bytes';
+              }
+              _render();
+            }
+          };
+        })();
+
+        // --- tildagonSerial: WebSerial bridge for real hexpansion hardware ---
+        window.tildagonSerial = (function() {
+          var port = null;
+          var reader = null;
+          var writer = null;
+          var readBuffer = '';
+          var pendingResolve = null;
+          var connected = false;
+
+          function _updateUI() {
+            var statusEl = document.getElementById('hex-serial-status');
+            var btnEl = document.getElementById('hex-serial-btn');
+            var portsEl = document.getElementById('hex-bridge-ports');
+            if (statusEl) {
+              statusEl.textContent = connected ? 'Connected' : 'No device';
+              statusEl.style.color = connected ? '#60dd60' : '#666';
+            }
+            if (btnEl) {
+              btnEl.textContent = connected ? 'Disconnect' : 'Connect';
+            }
+            if (portsEl) {
+              portsEl.style.display = connected ? 'block' : 'none';
+            }
+            // Re-render config panel if open (updates bridge mode status)
+            var panel = document.getElementById('hex-config-panel');
+            if (panel && panel.innerHTML) {
+              // Trigger re-render of selected port config
+              var sp = window.tildagonHex && tildagonHex._getSelectedPort
+                ? tildagonHex._getSelectedPort() : null;
+            }
+          }
+
+          async function _readLoop() {
+            try {
+              while (port && port.readable) {
+                reader = port.readable.getReader();
+                try {
+                  while (true) {
+                    var result = await reader.read();
+                    if (result.done) break;
+                    var text = new TextDecoder().decode(result.value);
+                    readBuffer += text;
+
+                    // Process complete lines
+                    var lines = readBuffer.split('\n');
+                    readBuffer = lines.pop(); // keep incomplete line
+
+                    for (var i = 0; i < lines.length; i++) {
+                      var line = lines[i].trim();
+                      if (!line) continue;
+                      try {
+                        var msg = JSON.parse(line);
+                        if (pendingResolve) {
+                          var resolve = pendingResolve;
+                          pendingResolve = null;
+                          resolve(msg);
+                        }
+                      } catch(e) {
+                        console.log('[serial] Non-JSON:', line);
+                      }
+                    }
+                  }
+                } finally {
+                  reader.releaseLock();
+                  reader = null;
+                }
+              }
+            } catch(e) {
+              console.warn('[serial] Read error:', e);
+            }
+            connected = false;
+            _updateUI();
+          }
+
+          async function _send(obj) {
+            if (!writer) return null;
+            var json = JSON.stringify(obj) + '\n';
+            await writer.write(new TextEncoder().encode(json));
+
+            // Wait for response with timeout
+            return new Promise(function(resolve) {
+              var timeout = setTimeout(function() {
+                pendingResolve = null;
+                resolve(null);
+              }, 5000);
+              pendingResolve = function(msg) {
+                clearTimeout(timeout);
+                resolve(msg);
+              };
+            });
+          }
+
+          return {
+            isConnected: function() { return connected; },
+
+            toggleConnect: async function() {
+              if (connected) {
+                this.disconnect();
+              } else {
+                await this.connect();
+              }
+            },
+
+            connect: async function() {
+              if (!navigator.serial) {
+                alert('Web Serial API not available. Use Chrome or Edge.');
+                return;
+              }
+              try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 115200 });
+                writer = port.writable.getWriter();
+                connected = true;
+                _updateUI();
+                _readLoop();
+
+                // Send ping to verify device
+                var resp = await _send({cmd: 'ping'});
+                if (resp && resp.ok) {
+                  console.log('[serial] Device:', resp.device, resp.version);
+                  document.getElementById('hex-serial-info').textContent =
+                    'Connected to ' + (resp.device || 'unknown') + ' (v' + (resp.version || '?') + ')';
+                }
+              } catch(e) {
+                console.warn('[serial] Connect failed:', e);
+                connected = false;
+                _updateUI();
+              }
+            },
+
+            disconnect: function() {
+              connected = false;
+              if (reader) { try { reader.cancel(); } catch(e){} }
+              if (writer) { try { writer.releaseLock(); } catch(e){} writer = null; }
+              if (port) { try { port.close(); } catch(e){} port = null; }
+              _updateUI();
+            },
+
+            scanPorts: async function() {
+              var resultsEl = document.getElementById('hex-bridge-results');
+              if (resultsEl) resultsEl.innerHTML = 'Scanning...';
+
+              var resp = await _send({cmd: 'list_ports'});
+              if (!resp || !resp.ok) {
+                if (resultsEl) resultsEl.innerHTML = '<span style="color:#ff6666">Scan failed</span>';
+                return;
+              }
+
+              var html = '';
+              var ports_data = resp.ports;
+              for (var p = 1; p <= 6; p++) {
+                var pd = ports_data[p] || ports_data[String(p)];
+                if (!pd) continue;
+                var status = pd.inserted ?
+                  '<span style="color:#60dd60">' + (pd.name || 'Detected') + '</span>' :
+                  '<span style="color:#555">Empty</span>';
+                html += 'Port ' + p + ': ' + status;
+                if (pd.inserted && pd.header) {
+                  html += ' (VID:0x' + (pd.header.vid || 0).toString(16).toUpperCase().padStart(4, '0') +
+                    ' PID:0x' + (pd.header.pid || 0).toString(16).toUpperCase().padStart(4, '0') + ')';
+                }
+                html += '<br>';
+              }
+              if (resultsEl) resultsEl.innerHTML = html;
+            },
+
+            readPort: async function(portNum) {
+              // Read header from real device
+              var resp = await _send({cmd: 'read_header', port: portNum});
+              if (resp && resp.ok && resp.header) {
+                window.tildagonHex._setBridgeHeader(portNum, resp.header);
+              }
+            },
+
+            readHexpansionHeader: async function(portNum) {
+              var resp = await _send({cmd: 'read_header', port: portNum});
+              return resp ? JSON.stringify(resp) : null;
+            },
+
+            readHexpansionApp: async function(portNum) {
+              var resp = await _send({cmd: 'read_app', port: portNum});
+              return resp ? JSON.stringify(resp) : null;
+            },
+
+            sendCommand: _send
+          };
+        })();
+
+        // --- tildagonBridge: WebSocket relay for inter-emulator comms ---
+        window.tildagonBridge = (function() {
+          var ws = null;
+          var myId = null;
+          var myMac = null;
+          var peers = {};          // id -> {id, mac, name}
+          var espnowQueue = [];    // received ESP-NOW messages waiting for Python to read
+          var espnowCallback = null;
+          var wifiScanResult = null;
+          var wifiScanResolve = null;
+          var reconnectTimer = null;
+          var serialCallbacks = {};  // port_name -> Python callback
+
+          function _updateUI() {
+            var statusEl = document.getElementById('bridge-status');
+            var peersEl = document.getElementById('bridge-peers');
+            var toggleEl = document.getElementById('bridge-toggle');
+            if (statusEl) {
+              if (ws && ws.readyState === WebSocket.OPEN) {
+                statusEl.textContent = 'Connected (MAC: ' + (myMac || '?') + ')';
+                statusEl.style.color = '#60dd60';
+              } else if (ws && ws.readyState === WebSocket.CONNECTING) {
+                statusEl.textContent = 'Connecting...';
+                statusEl.style.color = '#ffaa44';
+              } else {
+                statusEl.textContent = 'Disconnected';
+                statusEl.style.color = '#666';
+              }
+            }
+            if (toggleEl && ws) {
+              toggleEl.checked = ws.readyState <= WebSocket.OPEN;
+            }
+            if (peersEl) {
+              var peerIds = Object.keys(peers);
+              if (peerIds.length === 0) {
+                peersEl.innerHTML = '<span style="color:#555">No other emulators connected</span>';
+              } else {
+                peersEl.innerHTML = peerIds.map(function(id) {
+                  var p = peers[id];
+                  return '<span class="bridge-peer"><span class="dot"></span>' +
+                    (p.name || p.id) + ' <span style="color:#555">' + p.mac + '</span></span>';
+                }).join(' ');
+              }
+            }
+          }
+
+          function connect(url) {
+            if (ws) { try { ws.close(); } catch(e){} }
+            url = url || document.getElementById('bridge-url').value || 'ws://localhost:8001';
+            try {
+              ws = new WebSocket(url);
+            } catch(e) {
+              console.warn('Bridge connect failed:', e);
+              _updateUI();
+              return;
+            }
+
+            ws.onopen = function() {
+              console.log('[Bridge] Connected to', url);
+              _updateUI();
+            };
+
+            ws.onmessage = function(event) {
+              var msg;
+              try { msg = JSON.parse(event.data); } catch(e) { return; }
+              _handleMessage(msg);
+            };
+
+            ws.onclose = function() {
+              console.log('[Bridge] Disconnected');
+              myId = null;
+              myMac = null;
+              peers = {};
+              _updateUI();
+            };
+
+            ws.onerror = function() {
+              _updateUI();
+            };
+          }
+
+          function disconnect() {
+            if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+            if (ws) { try { ws.close(); } catch(e){} ws = null; }
+            myId = null;
+            myMac = null;
+            peers = {};
+            _updateUI();
+          }
+
+          function _handleMessage(msg) {
+            switch (msg.type) {
+              case 'welcome':
+                myId = msg.id;
+                myMac = msg.mac;
+                peers = {};
+                (msg.peers || []).forEach(function(p) { peers[p.id] = p; });
+                _updateUI();
+                // Push MAC to Python side
+                if (window._pyBridgeWelcome) {
+                  try { window._pyBridgeWelcome(myMac); } catch(e) {}
+                }
+                break;
+
+              case 'peer_joined':
+              case 'peer_updated':
+                peers[msg.id] = {id: msg.id, mac: msg.mac, name: msg.name || ''};
+                _updateUI();
+                break;
+
+              case 'peer_left':
+                delete peers[msg.id];
+                _updateUI();
+                break;
+
+              case 'espnow':
+                // Queue for Python ESP-NOW recv
+                espnowQueue.push({from_mac: msg.from_mac, data: msg.data});
+                // Notify Python callback if registered
+                if (espnowCallback) {
+                  try { espnowCallback(msg.from_mac, msg.data); } catch(e) {}
+                }
+                break;
+
+              case 'wifi_scan_result':
+                wifiScanResult = msg.networks || [];
+                if (wifiScanResolve) { wifiScanResolve(wifiScanResult); wifiScanResolve = null; }
+                break;
+
+              case 'wifi_ap_available':
+              case 'wifi_ap_gone':
+                // Could notify Python, but wifi_scan covers this
+                break;
+
+              case 'mqtt_message':
+                if (window._pyMqttMessage) {
+                  try { window._pyMqttMessage(msg.topic, msg.payload, msg.from_mac); } catch(e) {}
+                }
+                break;
+
+              case 'serial_data':
+                var cb = serialCallbacks[msg.port || 'in'];
+                if (cb) {
+                  try { cb(msg.data); } catch(e) {}
+                }
+                break;
+            }
+          }
+
+          function send(msg) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify(msg));
+              return true;
+            }
+            return false;
+          }
+
+          return {
+            connect: connect,
+            disconnect: disconnect,
+            toggle: function(on) { if (on) connect(); else disconnect(); },
+            send: send,
+            isConnected: function() { return ws && ws.readyState === WebSocket.OPEN; },
+            getMyMac: function() { return myMac; },
+            getMyId: function() { return myId; },
+            getPeers: function() { return peers; },
+            getPeerCount: function() { return Object.keys(peers).length; },
+
+            // ESP-NOW interface for Python
+            espnowSend: function(targetMac, dataB64) {
+              return send({type: 'espnow', target: targetMac, data: dataB64});
+            },
+            espnowRecv: function() {
+              // Pop oldest message from queue, returns null if empty
+              return espnowQueue.length > 0 ? espnowQueue.shift() : null;
+            },
+            espnowPending: function() {
+              return espnowQueue.length;
+            },
+            setEspnowCallback: function(cb) { espnowCallback = cb; },
+
+            // WiFi interface for Python
+            wifiScan: function() {
+              wifiScanResult = null;
+              send({type: 'wifi_scan'});
+              // Return a promise
+              return new Promise(function(resolve) {
+                wifiScanResolve = resolve;
+                // Timeout after 2s
+                setTimeout(function() {
+                  if (wifiScanResolve) { wifiScanResolve([]); wifiScanResolve = null; }
+                }, 2000);
+              });
+            },
+            wifiApStart: function(ssid, auth) {
+              send({type: 'wifi_ap_start', ssid: ssid, auth: auth || 0});
+            },
+            wifiApStop: function() {
+              send({type: 'wifi_ap_stop'});
+            },
+
+            // MQTT interface for Python
+            mqttPublish: function(topic, payload) {
+              return send({type: 'mqtt_publish', topic: topic, payload: payload});
+            },
+            mqttSubscribe: function(topic) {
+              return send({type: 'mqtt_subscribe', topic: topic});
+            },
+
+            // USB serial interface for Python
+            serialSend: function(port, dataB64) {
+              return send({type: 'serial_send', port: port, data: dataB64});
+            },
+            setSerialCallback: function(port, cb) {
+              serialCallbacks[port] = cb;
+            }
+          };
+        })();
+
+        // --- tildagonSettings: view/edit badge settings in localStorage ---
+        window.tildagonSettings = (function() {
+          var STORAGE_KEY = 'tildagon_settings_data';
+
+          // Known settings with their types and options for nice UI
+          var KNOWN = {
+            'pattern':                    {type: 'select', options: ['rainbow', 'cylon', 'flash', 'off'], default: 'rainbow'},
+            'pattern_brightness':         {type: 'select', options: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], default: 0.1},
+            'pattern_mirror_hexpansions': {type: 'bool', default: false},
+            'pattern_generator_enabled':  {type: 'bool', default: true},
+            'name':                       {type: 'text', default: ''},
+            'wifi_ssid':                  {type: 'text', default: 'emf2024'},
+            'wifi_password':              {type: 'text', default: 'badge'},
+            'wifi_tx_power':              {type: 'number', default: 80},
+            'wifi_connection_timeout':    {type: 'number', default: 20},
+            'update_channel':             {type: 'select', options: ['latest', 'preview'], default: 'latest'},
+          };
+
+          function _load() {
+            try {
+              var raw = localStorage.getItem(STORAGE_KEY);
+              return raw ? JSON.parse(raw) : {};
+            } catch(e) { return {}; }
+          }
+
+          function _save(data) {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch(e) {}
+            // Invalidate Python cache so next settings.get() sees the change
+            if (window._pySettingsReload) {
+              try { window._pySettingsReload(); } catch(e) {}
+            }
+          }
+
+          function _setStatus(msg) {
+            var el = document.getElementById('settings-status');
+            if (el) {
+              el.textContent = msg;
+              setTimeout(function() { if (el.textContent === msg) el.textContent = ''; }, 3000);
+            }
+          }
+
+          function _inputForKey(key, value) {
+            var spec = KNOWN[key];
+            if (!spec) {
+              // Unknown key — raw text input with JSON value
+              var inp = document.createElement('input');
+              inp.type = 'text';
+              inp.value = typeof value === 'string' ? value : JSON.stringify(value);
+              inp.title = 'Value (JSON for non-strings)';
+              inp.addEventListener('change', function() {
+                var data = _load();
+                var v = inp.value;
+                // Try parsing as JSON, fall back to string
+                try { v = JSON.parse(v); } catch(e) {}
+                data[key] = v;
+                _save(data);
+                _setStatus('Updated ' + key);
+              });
+              return inp;
+            }
+
+            if (spec.type === 'bool') {
+              var sel = document.createElement('select');
+              var optT = document.createElement('option');
+              optT.value = 'true'; optT.textContent = 'true';
+              var optF = document.createElement('option');
+              optF.value = 'false'; optF.textContent = 'false';
+              sel.appendChild(optT);
+              sel.appendChild(optF);
+              sel.value = value ? 'true' : 'false';
+              sel.addEventListener('change', function() {
+                var data = _load();
+                data[key] = sel.value === 'true';
+                _save(data);
+                _setStatus('Updated ' + key);
+              });
+              return sel;
+            }
+
+            if (spec.type === 'select') {
+              var sel = document.createElement('select');
+              spec.options.forEach(function(opt) {
+                var o = document.createElement('option');
+                o.value = String(opt);
+                o.textContent = String(opt);
+                sel.appendChild(o);
+              });
+              sel.value = String(value);
+              // If value not in options, add it
+              if (sel.value !== String(value)) {
+                var o = document.createElement('option');
+                o.value = String(value);
+                o.textContent = String(value) + ' (custom)';
+                sel.insertBefore(o, sel.firstChild);
+                sel.value = String(value);
+              }
+              sel.addEventListener('change', function() {
+                var data = _load();
+                var v = sel.value;
+                // Preserve number type for brightness
+                if (!isNaN(Number(v)) && spec.options.some(function(o) { return typeof o === 'number'; })) {
+                  v = Number(v);
+                }
+                data[key] = v;
+                _save(data);
+                _setStatus('Updated ' + key);
+              });
+              return sel;
+            }
+
+            if (spec.type === 'number') {
+              var inp = document.createElement('input');
+              inp.type = 'number';
+              inp.value = value != null ? value : '';
+              inp.addEventListener('change', function() {
+                var data = _load();
+                data[key] = inp.value !== '' ? Number(inp.value) : null;
+                if (data[key] === null) delete data[key];
+                _save(data);
+                _setStatus('Updated ' + key);
+              });
+              return inp;
+            }
+
+            // text
+            var inp = document.createElement('input');
+            inp.type = 'text';
+            inp.value = value != null ? value : '';
+            inp.placeholder = spec.default || '';
+            inp.addEventListener('change', function() {
+              var data = _load();
+              if (inp.value === '') {
+                delete data[key];
+              } else {
+                data[key] = inp.value;
+              }
+              _save(data);
+              _setStatus('Updated ' + key);
+            });
+            return inp;
+          }
+
+          function _render() {
+            var container = document.getElementById('settings-editor');
+            if (!container) return;
+            container.innerHTML = '';
+
+            var data = _load();
+            var keys = Object.keys(data);
+            // Also show known keys that aren't set yet (with defaults)
+            var allKeys = keys.slice();
+            Object.keys(KNOWN).forEach(function(k) {
+              if (allKeys.indexOf(k) < 0) allKeys.push(k);
+            });
+            allKeys.sort();
+
+            if (allKeys.length === 0) {
+              container.innerHTML = '<div class="settings-empty">No settings stored. Badge will use defaults.</div>';
+              return;
+            }
+
+            allKeys.forEach(function(key) {
+              var value = data.hasOwnProperty(key) ? data[key] : undefined;
+              var isDefault = !data.hasOwnProperty(key);
+
+              var row = document.createElement('div');
+              row.className = 'settings-row';
+
+              var keyEl = document.createElement('span');
+              keyEl.className = 's-key';
+              keyEl.textContent = key;
+              keyEl.title = key;
+              if (isDefault) keyEl.style.color = '#555';
+              row.appendChild(keyEl);
+
+              var inputEl = _inputForKey(key, isDefault ? KNOWN[key].default : value);
+              if (isDefault) inputEl.style.opacity = '0.5';
+              inputEl.addEventListener('focus', function() { inputEl.style.opacity = '1'; });
+              row.appendChild(inputEl);
+
+              var delBtn = document.createElement('button');
+              delBtn.className = 's-del';
+              delBtn.textContent = '\u00d7';
+              delBtn.title = 'Delete ' + key;
+              if (isDefault) {
+                delBtn.style.visibility = 'hidden';
+              }
+              delBtn.addEventListener('click', function() {
+                var d = _load();
+                delete d[key];
+                _save(d);
+                _setStatus('Deleted ' + key);
+                _render();
+              });
+              row.appendChild(delBtn);
+
+              container.appendChild(row);
+            });
+          }
+
+          // Auto-render when panel is opened
+          document.addEventListener('DOMContentLoaded', function() {
+            var details = document.getElementById('settings-editor');
+            if (details) {
+              var parent = details.closest('details.hw-panel');
+              if (parent) {
+                parent.addEventListener('toggle', function() {
+                  if (parent.open) _render();
+                });
+              }
+            }
+          });
+
+          return {
+            refresh: function() {
+              _render();
+              _setStatus('Refreshed from localStorage');
+            },
+            addKey: function() {
+              var key = prompt('Setting key name:');
+              if (!key || !key.trim()) return;
+              key = key.trim();
+              var data = _load();
+              if (data.hasOwnProperty(key)) {
+                _setStatus(key + ' already exists');
+                _render();
+                return;
+              }
+              var val = prompt('Value for "' + key + '":', '');
+              if (val === null) return;
+              // Try parsing as JSON
+              try { val = JSON.parse(val); } catch(e) {}
+              data[key] = val;
+              _save(data);
+              _setStatus('Added ' + key);
+              _render();
+            },
+            clearAll: function() {
+              if (!confirm('Clear all settings? Badge will revert to defaults.')) return;
+              localStorage.removeItem(STORAGE_KEY);
+              if (window._pySettingsReload) {
+                try { window._pySettingsReload(); } catch(e) {}
+              }
+              _setStatus('All settings cleared');
+              _render();
+            },
+            get: function(key) {
+              return _load()[key];
+            },
+            set: function(key, value) {
+              var data = _load();
+              data[key] = value;
+              _save(data);
+              _render();
+            },
+            getAll: function() {
+              return _load();
+            }
+          };
+        })();
+
+        // --- LED Inspector: polls LED state from Python ---
+        (function() {
+          function _buildGrid() {
+            var grid = document.getElementById('led-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            for (var i = 0; i < 12; i++) {
+              var cell = document.createElement('div');
+              cell.className = 'led-cell';
+              cell.innerHTML =
+                '<div class="led-num">' + (i + 1) + '</div>' +
+                '<div class="led-swatch" id="led-swatch-' + i + '"></div>';
+              grid.appendChild(cell);
+            }
+          }
+
+          function _poll() {
+            try {
+              if (!window._ledState) return;
+              var leds = JSON.parse(window._ledState);
+              for (var i = 0; i < 12; i++) {
+                var el = document.getElementById('led-swatch-' + i);
+                if (!el || !leds[i]) continue;
+                var r = leds[i][0], g = leds[i][1], b = leds[i][2];
+                el.style.background = 'rgb(' + r + ',' + g + ',' + b + ')';
+                el.style.borderColor = (r + g + b) > 30 ? 'rgba(255,255,255,0.15)' : '#333';
+              }
+            } catch(e) {}
+          }
+
+          document.addEventListener('DOMContentLoaded', function() {
+            _buildGrid();
+            setInterval(_poll, 500);
+          });
+        })();
+      </script>
+
+      <script type="py" src="./pyscript_main.py" config="./pyscript.toml" id="pyscript-app"></script>
+      <script>
+        (function() {
+          var v = Date.now();
+          var el = document.getElementById('pyscript-app');
+          if (el) {
+            el.setAttribute('src', './pyscript_main.py?v=' + v);
+            el.setAttribute('config', './pyscript.toml?v=' + v);
+          }
+        })();
+      </script>
+    </main>
   </body>
 </html>
-
