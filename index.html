@@ -786,6 +786,7 @@
 
       /* --- Loading dialog --- */
       dialog {
+        margin: auto;
         background: #1a1a24;
         color: #e0e0e0;
         border: 1px solid #2a2a35;
@@ -1344,6 +1345,15 @@
           document.addEventListener('keydown', function(e) {
             var id = keyToButton[e.key];
             if (!id) return;
+
+            var ae = document.activeElement;
+            if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' ||
+                       ae.tagName === 'SELECT' || ae.isContentEditable)) {
+              return;
+            }
+
+            e.preventDefault();
+
             var btn = document.getElementById(id);
             if (!btn) return;
             btn.classList.remove('pressed');
