@@ -1,8 +1,9 @@
 name: Build and Deploy
-on: 
+on:
   push:
     branches:
-      - main
+      - deploy
+  workflow_dispatch:
 
 permissions:
   contents: read
